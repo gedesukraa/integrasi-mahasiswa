@@ -1,0 +1,427 @@
+{
+  "info": {
+    "name": "Integrasi Mahasiswa — Job Sheet Meet 2–5",
+    "description": "Postman Collection untuk BAB 1 (REST API), BAB 2 (GraphQL Lighthouse), dan BAB 3 (Membership & Webhook Midtrans Sandbox). Isi variable server_key secara lokal di Postman sebelum menguji simulasi webhook.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "https://isi.gedesukra.com" },
+    { "key": "server_key", "value": "" },
+    { "key": "mahasiswa_id", "value": "1" },
+    { "key": "created_id", "value": "11" },
+    { "key": "membership_id", "value": "1" },
+    { "key": "order_id", "value": "MEM-1-1700000000" },
+    { "key": "gross_amount", "value": "20000.00" }
+  ],
+  "item": [
+    {
+      "name": "BAB 1 - REST API",
+      "item": [
+        {
+          "name": "01. POST tanpa Idempotency-Key (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nim\": \"230901\",\n  \"nama\": \"Ayu Lestari\",\n  \"angkatan\": 2023,\n  \"jurusan\": \"Teknologi Informasi\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/mahasiswa"
+          }
+        },
+        {
+          "name": "02. POST dengan Idempotency-Key baru (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const j = pm.response.json();",
+                  "  if (j.data && j.data.id) pm.collectionVariables.set('created_id', String(j.data.id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "mhs-230901-v1" },
+              { "key": "X-Correlation-ID", "value": "kelompok-01-uji-01" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nim\": \"230901\",\n  \"nama\": \"Ayu Lestari\",\n  \"angkatan\": 2023,\n  \"jurusan\": \"Teknologi Informasi\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/mahasiswa"
+          }
+        },
+        {
+          "name": "03. Ulangi POST key & payload sama (201 Replay)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "mhs-230901-v1" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nim\": \"230901\",\n  \"nama\": \"Ayu Lestari\",\n  \"angkatan\": 2023,\n  \"jurusan\": \"Teknologi Informasi\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/mahasiswa"
+          }
+        },
+        {
+          "name": "04. Ulangi POST key sama payload beda (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "mhs-230901-v1" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nim\": \"230901\",\n  \"nama\": \"Nama Berbeda\",\n  \"angkatan\": 2023,\n  \"jurusan\": \"Teknologi Informasi\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/mahasiswa"
+          }
+        },
+        {
+          "name": "05. POST data tidak valid (422)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "invalid-case-1" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nim\": \"\",\n  \"nama\": \"Uji Error\",\n  \"angkatan\": 1999,\n  \"jurusan\": \"Teknologi Informasi\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/mahasiswa"
+          }
+        },
+        {
+          "name": "06. GET Pagination (per_page=2&page=1)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-Correlation-ID", "value": "kelompok-01-uji-01" }
+            ],
+            "url": "{{base_url}}/api/v1/mahasiswa?per_page=2&page=1"
+          }
+        },
+        {
+          "name": "07. GET Filter angkatan=2023",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/mahasiswa?angkatan=2023"
+          }
+        },
+        {
+          "name": "08. GET Search nama/NIM (search=Ayu)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/mahasiswa?search=Ayu"
+          }
+        },
+        {
+          "name": "09. PATCH Ubah jurusan (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jurusan\": \"Teknik Elektro\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/mahasiswa/{{created_id}}"
+          }
+        },
+        {
+          "name": "10. DELETE Hapus data uji (200)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/mahasiswa/{{created_id}}"
+          }
+        },
+        {
+          "name": "11. GET ID tidak ditemukan (404)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/mahasiswa/99999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "BAB 2 - GraphQL",
+      "item": [
+        {
+          "name": "01. Query DaftarMahasiswa (Semua Field)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query DaftarMahasiswa {\n  mahasiswas(first: 5, page: 1) {\n    data { id nim nama angkatan jurusan }\n    paginatorInfo { currentPage lastPage total }\n  }\n}",
+                "variables": "{}"
+              }
+            },
+            "url": "{{base_url}}/graphql"
+          }
+        },
+        {
+          "name": "02. Query DaftarNamaMahasiswa (Ringkas)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query DaftarNamaMahasiswa {\n  mahasiswas(first: 5) {\n    data { nim nama }\n  }\n}",
+                "variables": "{}"
+              }
+            },
+            "url": "{{base_url}}/graphql"
+          }
+        },
+        {
+          "name": "03. Query Filter Angkatan & Jurusan",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query FilterMahasiswa {\n  byAngkatan: mahasiswas(angkatan: 2023, first: 10) {\n    data { nim nama angkatan jurusan }\n    paginatorInfo { total }\n  }\n  byJurusan: mahasiswas(jurusan: \"Teknologi Informasi\", first: 10) {\n    data { nim nama angkatan }\n  }\n}",
+                "variables": "{}"
+              }
+            },
+            "url": "{{base_url}}/graphql"
+          }
+        },
+        {
+          "name": "04. Query DetailMahasiswa (Variable)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query DetailMahasiswa($id: ID!) {\n  mahasiswa(id: $id) { id nim nama angkatan jurusan }\n}",
+                "variables": "{\n  \"id\": 1\n}"
+              }
+            },
+            "url": "{{base_url}}/graphql"
+          }
+        },
+        {
+          "name": "05. Mutation Create / Update / Delete",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation TambahMahasiswa($input: CreateMahasiswaInput!) {\n  createMahasiswa(input: $input) { id nim nama angkatan jurusan }\n}",
+                "variables": "{\n  \"input\": {\n    \"nim\": \"230999\",\n    \"nama\": \"Made Uji GraphQL\",\n    \"angkatan\": 2023,\n    \"jurusan\": \"Teknologi Informasi\"\n  }\n}"
+              }
+            },
+            "url": "{{base_url}}/graphql"
+          }
+        },
+        {
+          "name": "06. Validation Error (Angkatan 1999)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation TambahMahasiswa($input: CreateMahasiswaInput!) {\n  createMahasiswa(input: $input) { id nim }\n}",
+                "variables": "{\n  \"input\": {\n    \"nim\": \"230998\",\n    \"nama\": \"Test Min\",\n    \"angkatan\": 1999,\n    \"jurusan\": \"Teknologi Informasi\"\n  }\n}"
+              }
+            },
+            "url": "{{base_url}}/graphql"
+          }
+        },
+        {
+          "name": "07. Query Membership & Plan Relations",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query MembershipRelations {\n  membershipPlans { id nama harga durasi_hari }\n  mahasiswas(first: 3) {\n    data { id nim nama memberships { id status order_id start_date end_date plan { nama harga } } }\n  }\n}",
+                "variables": "{}"
+              }
+            },
+            "url": "{{base_url}}/graphql"
+          }
+        }
+      ]
+    },
+    {
+      "name": "BAB 3 - Membership & Webhook",
+      "item": [
+        {
+          "name": "01. GET Membership Plans",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/membership-plans"
+          }
+        },
+        {
+          "name": "02. POST Create Membership (pending)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const j = pm.response.json();",
+                  "  if (j.id) pm.collectionVariables.set('membership_id', String(j.id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mahasiswa_id\": {{mahasiswa_id}},\n  \"membership_plan_id\": 2\n}"
+            },
+            "url": "{{base_url}}/api/v1/memberships"
+          }
+        },
+        {
+          "name": "03. POST Checkout Midtrans Snap",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const j = pm.response.json();",
+                  "  if (j.order_id) pm.collectionVariables.set('order_id', j.order_id);",
+                  "  if (j.gross_amount) pm.collectionVariables.set('gross_amount', String(j.gross_amount) + '.00');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{base_url}}/api/v1/memberships/{{membership_id}}/checkout"
+          }
+        },
+        {
+          "name": "04. Webhook Signature Salah (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{order_id}}\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"{{gross_amount}}\",\n  \"transaction_status\": \"settlement\",\n  \"signature_key\": \"invalid-signature\"\n}"
+            },
+            "url": "{{base_url}}/api/webhooks/midtrans"
+          }
+        },
+        {
+          "name": "05. Webhook Sukses Valid (200 Active)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const orderId = pm.collectionVariables.get('order_id');",
+                  "const statusCode = '200';",
+                  "const grossAmount = pm.collectionVariables.get('gross_amount');",
+                  "const serverKey = pm.collectionVariables.get('server_key');",
+                  "const sig = CryptoJS.SHA512(orderId + statusCode + grossAmount + serverKey).toString();",
+                  "pm.variables.set('computed_sig', sig);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{order_id}}\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"{{gross_amount}}\",\n  \"transaction_status\": \"settlement\",\n  \"signature_key\": \"{{computed_sig}}\"\n}"
+            },
+            "url": "{{base_url}}/api/webhooks/midtrans"
+          }
+        },
+        {
+          "name": "06. Webhook Order ID Tidak Ditemukan (404)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const orderId = 'MEM-UNKNOWN-999';",
+                  "const statusCode = '200';",
+                  "const grossAmount = '20000.00';",
+                  "const serverKey = pm.collectionVariables.get('server_key');",
+                  "const sig = CryptoJS.SHA512(orderId + statusCode + grossAmount + serverKey).toString();",
+                  "pm.variables.set('unknown_sig', sig);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"MEM-UNKNOWN-999\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"20000.00\",\n  \"transaction_status\": \"settlement\",\n  \"signature_key\": \"{{unknown_sig}}\"\n}"
+            },
+            "url": "{{base_url}}/api/webhooks/midtrans"
+          }
+        }
+      ]
+    }
+  ]
+}
