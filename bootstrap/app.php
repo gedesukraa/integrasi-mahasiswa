@@ -16,7 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->api(append: [CorrelationId::class]);
+        // Prepend: must wrap route model binding so its 404 still gets X-Correlation-ID.
+        $middleware->api(prepend: [CorrelationId::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
