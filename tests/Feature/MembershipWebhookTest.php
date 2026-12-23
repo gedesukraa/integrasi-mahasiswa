@@ -15,16 +15,19 @@ class MembershipWebhookTest extends TestCase
 
     private string $serverKey = 'SB-Mid-server-test-key';
 
+    private string $signatureKey = 'Mid-server-test-signature-key';
+
     protected function setUp(): void
     {
         parent::setUp();
         config(['services.midtrans.server_key' => $this->serverKey]);
+        config(['services.midtrans.signature_key' => $this->signatureKey]);
         config(['services.midtrans.is_production' => false]);
     }
 
     private function sign(string $orderId, string $statusCode, string $grossAmount): string
     {
-        return hash('sha512', $orderId.$statusCode.$grossAmount.$this->serverKey);
+        return hash('sha512', $orderId.$statusCode.$grossAmount.$this->signatureKey);
     }
 
     private function seedStudentAndPlan(): array
@@ -83,6 +86,18 @@ class MembershipWebhookTest extends TestCase
 
         Http::assertSent(fn ($req) => $req['transaction_details']['gross_amount'] === 20000
             && str_starts_with($req['transaction_details']['order_id'], "MEM-{$membership->id}-"));
+    }
+
+    public function test_webhook_rejects_everything_when_signature_key_is_not_configured(): void
+    {
+        config(['services.midtrans.signature_key' => null]);
+
+        $this->postJson('/api/webhooks/midtrans', [
+            'order_id' => 'MEM-UNKNOWN-999',
+            'status_code' => '200',
+            'gross_amount' => '20000.00',
+            'signature_key' => hash('sha512', 'MEM-UNKNOWN-99920020000.00'),
+        ])->assertForbidden();
     }
 
     public function test_webhook_rejects_invalid_signature_without_changing_data(): void

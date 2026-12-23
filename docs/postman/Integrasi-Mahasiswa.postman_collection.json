@@ -6,7 +6,7 @@
   },
   "variable": [
     { "key": "base_url", "value": "https://isi.gedesukra.com" },
-    { "key": "server_key", "value": "" },
+    { "key": "signature_key", "value": "" },
     { "key": "mahasiswa_id", "value": "1" },
     { "key": "created_id", "value": "11" },
     { "key": "membership_id", "value": "1" },
@@ -369,7 +369,7 @@
                   "const orderId = pm.collectionVariables.get('order_id');",
                   "const statusCode = '200';",
                   "const grossAmount = pm.collectionVariables.get('gross_amount');",
-                  "const serverKey = pm.collectionVariables.get('server_key');",
+                  "const serverKey = pm.collectionVariables.get('signature_key');",
                   "const sig = CryptoJS.SHA512(orderId + statusCode + grossAmount + serverKey).toString();",
                   "pm.variables.set('computed_sig', sig);"
                 ],
@@ -400,7 +400,7 @@
                   "const orderId = 'MEM-UNKNOWN-999';",
                   "const statusCode = '200';",
                   "const grossAmount = '20000.00';",
-                  "const serverKey = pm.collectionVariables.get('server_key');",
+                  "const serverKey = pm.collectionVariables.get('signature_key');",
                   "const sig = CryptoJS.SHA512(orderId + statusCode + grossAmount + serverKey).toString();",
                   "pm.variables.set('unknown_sig', sig);"
                 ],

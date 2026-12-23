@@ -12,6 +12,7 @@ class MidtransWebhookController extends Controller
     public function handle(Request $request)
     {
         // Keep raw string values (e.g. "20000.00") so SHA-512 matches Midtrans payload verbatim.
+        // Midtrans signs notifications with the Signature Secret Key (Settings > Access Keys > Payment), not the Server Key.
         $orderId = (string) $request->input('order_id', '');
         $statusCode = (string) $request->input('status_code', '');
         $grossAmount = (string) $request->input('gross_amount', '');
@@ -19,10 +20,10 @@ class MidtransWebhookController extends Controller
 
         $expectedSignature = hash(
             'sha512',
-            $orderId.$statusCode.$grossAmount.(string) config('services.midtrans.server_key'),
+            $orderId.$statusCode.$grossAmount.(string) config('services.midtrans.signature_key'),
         );
 
-        if (! hash_equals($expectedSignature, $signatureKey)) {
+        if (blank(config('services.midtrans.signature_key')) || ! hash_equals($expectedSignature, $signatureKey)) {
             return response()->json(['message' => 'Invalid signature'], 403);
         }
 
